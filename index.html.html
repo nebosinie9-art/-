@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Рабочий Планировщик — Объемное Стекло</title>
+    <style>
+        :root {
+            --bg-color-1: #fef3c7;
+            --bg-gradient: radial-gradient(circle at 70% 20%, #ecfccb 0%, transparent 50%), 
+                           radial-gradient(circle at 20% 80%, #ffedd5 0%, transparent 60%), 
+                           linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            --text-main: #1e293b; 
+            --text-muted: #64748b;
+            --border-glow: rgba(255, 255, 255, 0.9);
+            --border-shadow: rgba(120, 110, 90, 0.1);
+            --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.7) 0%, rgba(255, 255, 255, 0.4) 100%);
+            --glass-bg-hover: linear-gradient(135deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.55) 100%);
+            --glass-day-active: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.7) 100%);
+            --input-bg: rgba(255, 255, 255, 0.7);
+            --input-focus-bg: #ffffff;
+            --day-mon: #fcd34d; 
+            --day-tue: #f87171; 
+            --day-wed: #a3e635; 
+            --day-thu: #fb923c; 
+            --day-fri: #f472b6; 
+        }
+
+        [data-theme="dark"] {
+            --bg-color-1: #0f172a;
+            --bg-gradient: radial-gradient(circle at 70% 20%, #1e1b4b 0%, transparent 50%), 
+                           radial-gradient(circle at 20% 80%, #064e3b 0%, transparent 60%), 
+                           linear-gradient(135deg, #020617 0%, #0f172a 100%);
+            --text-main: #f8fafc; 
+            --text-muted: #94a3b8;
+            --border-glow: rgba(255, 255, 255, 0.15);
+            --border-shadow: rgba(0, 0, 0, 0.4);
+            --glass-bg: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.5) 100%);
+            --glass-bg-hover: linear-gradient(135deg, rgba(51, 65, 85, 0.8) 0%, rgba(30, 41, 59, 0.65) 100%);
+            --glass-day-active: linear-gradient(135deg, rgba(51, 65, 85, 0.9) 0%, rgba(30, 41, 59, 0.8) 100%);
+            --input-bg: rgba(15, 23, 42, 0.6);
+            --input-focus-bg: #1e293b;
+            --day-mon: #d97706; 
+            --day-tue: #dc2626; 
+            --day-wed: #65a30d; 
+            --day-thu: #c2410c; 
+            --day-fri: #db2777; 
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            background-color: var(--bg-color-1); 
+            background-image: var(--bg-gradient); 
+            background-size: cover;
+            background-attachment: fixed;
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .main-title-wrapper {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .title-with-icon {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .app-logo {
+            width: 38px;
+            height: 38px;
+            flex-shrink: 0;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15));
+        }
+
+        .main-title {
+            font-size: 1.8rem;
+            color: var(--text-main);
+            margin: 0;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .global-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.5);
+            border: 1px solid var(--border-glow);
+            padding: 8px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+            transition: all 0.2s ease;
+        }
+        [data-theme="dark"] .control-btn { background: rgba(30, 41, 59, 0.6); }
+        .control-btn:hover { background: rgba(255, 255, 255, 0.9); transform: translateY(-1px); }
+        [data-theme="dark"] .control-btn:hover { background: rgba(51, 65, 85, 0.9); }
+
+        .header-container, .navigation-panel, .week-container, .analytics-container, .weekly-summary-container {
+            position: relative;
+            z-index: 2;
+        }
+
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 20px;
+            gap: 20px;
+        }
+
+        .title-area {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 20px 30px;
+        }
+
+        .digital-clock {
+            font-size: 3.2rem;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: -1px;
+            margin-top: 5px;
+        }
+
+        .clock-colon.blink { opacity: 0.3; }
+
+        .weather-panel {
+            padding: 20px 30px;
+            min-width: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: var(--text-main);
+        }
+
+        .weather-city-wrapper {
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .weather-city {
+            font-size: 1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            transition: color 0.2s;
+        }
+
+        .weather-city:hover {
+            color: var(--text-main);
+            text-decoration: underline;
+        }
+
+        .weather-city-input {
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            padding: 4px 8px;
+            border: 1px solid var(--border-glow);
+            border-radius: 6px;
+            background: var(--input-focus-bg);
+            color: var(--text-main);
+            width: 140px;
+            text-align: center;
+            outline: none;
+        }
+
+        .weather-info {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 25px;
+        }
+
+        .weather-temp {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--text-main);
+            line-height: 1;
+        }
+
+        .weather-details {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            text-align: left;
+        }
+
+        .weather-desc {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-main);
+            text-transform: capitalize;
+            max-width: 150px;
+            line-height: 1.2;
+        }
+
+        .weather-icon-wrapper {
+            width: 64px;
+            height: 64px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ico-sunny {
+            width: 32px; height: 32px;
+            background: #f59e0b;
+            border-radius: 50%;
+            box-shadow: 0 0 20px #f59e0b, 0 0 0 8px rgba(245, 158, 11, 0.2);
+            animation: pulse 4s infinite linear;
+        }
+
+        .ico-cloudy {
+            width: 36px; height: 16px;
+            background: #cbd5e1;
+            border-radius: 20px;
+            position: relative;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .ico-cloudy::before, .ico-cloudy::after {
+            content: ''; background: #cbd5e1; position: absolute; border-radius: 50%;
+        }
+        .ico-cloudy::before { width: 20px; height: 20px; top: -10px; left: 5px; }
+        .ico-cloudy::after { width: 26px; height: 26px; top: -15px; right: 4px; }
+
+        .ico-rainy {
+            width: 36px; height: 16px;
+            background: #94a3b8;
+            border-radius: 20px;
+            position: relative;
+        }
+        .ico-rainy::before {
+            content: ''; width: 22px; height: 22px; background: #94a3b8; position: absolute; border-radius: 50%; top: -12px; left: 7px;
+        }
+        .ico-rainy::after {
+            content: ''; position: absolute;
+            width: 2px; height: 8px; background: #38bdf8;
+            left: 10px; top: 22px;
+            box-shadow: 8px -2px #38bdf8, 16px 2px #38bdf8;
+            animation: rain 1s infinite linear;
+        }
+
+        .ico-snowy {
+            width: 36px; height: 16px;
+            background: #94a3b8;
+            border-radius: 20px;
+            position: relative;
+        }
+        .ico-snowy::before {
+            content: ''; width: 22px; height: 22px; background: #94a3b8; position: absolute; border-radius: 50%; top: -12px; left: 7px;
+        }
+        .ico-snowy::after {
+            content: '❄'; position: absolute; color: #fff; font-size: 14px;
+            left: 4px; top: 16px; text-shadow: 10px 4px #fff, 20px -2px #fff;
+            animation: spin 4s infinite linear;
+        }
+
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+        @keyframes rain { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid var(--border-glow);
+            border-left: 1px solid var(--border-glow);
+            border-right: 1px solid var(--border-shadow);
+            border-bottom: 1px solid var(--border-shadow);
+            border-radius: 16px;
+            box-shadow: 
+                inset 0 1px 0 var(--border-glow),
+                0 4px 6px -1px rgba(0, 0, 0, 0.05),
+                0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .glass-panel-hover:hover {
+            background: var(--glass-bg-hover);
+            transform: translateY(-2px);
+            box-shadow: 
+                inset 0 1px 0 var(--border-glow),
+                0 20px 30px -10px rgba(0, 0, 0, 0.15);
+        }
+
+        .mini-calendar {
+            padding: 12px;
+            font-size: 0.8rem;
+            width: 220px;
+            color: var(--text-muted);
+        }
+        
+        .mini-calendar .calendar-header {
+            font-weight: 700;
+            margin-bottom: 8px;
+            text-align: center;
+            color: var(--text-main);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            text-align: center;
+        }
+
+        .calendar-day-name { font-weight: 700; color: var(--text-muted); }
+        .calendar-cell { padding: 4px 0; font-weight: 600; color: var(--text-main); }
+        .calendar-cell.today {
+            background: var(--text-main);
+            color: var(--bg-color-1);
+            border-radius: 6px;
+            font-weight: 800;
+        }
+        .calendar-cell.empty { opacity: 0; }
+
+        .navigation-panel {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .months-tabs, .weeks-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px;
+        }
+
+        .weeks-tabs { display: grid; grid-template-columns: repeat(5, 1fr); }
+
+        .nav-btn {
+            background: var(--glass-bg);
+            border: 1px solid var(--border-glow);
+            padding: 8px 16px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover {
+            background: var(--glass-bg-hover);
+            color: var(--text-main);
+        }
+
+        .nav-btn.active {
+            background: var(--text-main);
+            color: var(--bg-color-1);
+            border-color: var(--text-main);
+            font-weight: 700;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .week-container {
+            display: flex;
+            width: 100%;
+            max-width: 1200px;
+            gap: 15px;
+            min-height: 480px;
+            margin-bottom: 25px;
+        }
+
+        .day-card {
+            flex: 1;
+            padding: 16px;
+            cursor: pointer;
+            opacity: 0.85;
+            transform: scale(0.97);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .day-card.active {
+            flex: 1.8;
+            opacity: 1;
+            transform: scale(1.02);
+            background: var(--glass-day-active);
+            border-color: var(--border-glow);
+            cursor: default;
+        }
+
+        .day-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .day-header {
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-weight: 700;
+            text-align: center;
+            font-size: 0.95rem;
+            color: #ffffff;
+            flex: 1;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            box-shadow: inset 0 1px 2px rgba(255,255,255,0.2);
+        }
+        
+        #mon .day-header { background: var(--day-mon); color: var(--text-main); text-shadow: none; } 
+        #tue .day-header { background: var(--day-tue); }
+        #wed .day-header { background: var(--day-wed); color: var(--text-main); text-shadow: none; } 
+        #thu .day-header { background: var(--day-thu); }
+        #fri .day-header { background: var(--day-fri); }
+
+        .clear-done-btn {
+            display: none;
+            background: rgba(248, 113, 113, 0.15);
+            border: 1px solid rgba(248, 113, 113, 0.3);
+            color: #ef4444;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 6px 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-left: 8px;
+            transition: all 0.2s;
+        }
+        .active .clear-done-btn { display: inline-block; }
+        .clear-done-btn:hover { background: #ef4444; color: #fff; }
+
+        .input-group { display: none; gap: 6px; margin-bottom: 15px; }
+        .active .input-group { display: flex; }
+
+        input[type="text"], input[type="time"] {
+            padding: 10px 12px;
+            border: 1px solid var(--border-glow);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            background: var(--input-bg);
+            color: var(--text-main);
+            font-weight: 600;
+        }
+        
+        input[type="text"]:focus, input[type="time"]:focus {
+            background: var(--input-focus-bg);
+            border-color: #fb923c;
+        }
+
+        button.add-btn {
+            background: var(--text-main);
+            color: var(--bg-color-1);
+            border: none;
+            padding: 0 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 1.2rem;
+            transition: transform 0.2s;
+        }
+        button.add-btn:hover { transform: scale(1.05); }
+
+        .task-list { list-style: none; padding: 0; margin: 0; max-height: 340px; overflow-y: auto; }
+        .task-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 4px;
+            border-bottom: 1px solid var(--border-shadow);
+        }
+
+        .task-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+        
+        .task-item input[type="checkbox"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid var(--text-muted);
+            background: transparent;
+            cursor: pointer;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .task-item input[type="checkbox"]:checked {
+            background: #a3e635; 
+            border-color: #a3e635;
+        }
+
+        .task-item input[type="checkbox"]:checked::after {
+            content: "✓";
+            position: absolute;
+            color: #1e293b;
+            font-size: 12px;
+            font-weight: 700;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .task-time-badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            background: rgba(251, 146, 60, 0.2); 
+            color: #f97316; 
+            padding: 2px 6px;
+            border-radius: 12px; 
+            margin-right: 6px;
+            flex-shrink: 0;
+        }
+
+        .task-actions {
+            display: none;
+            gap: 4px;
+            align-items: center;
+            flex-shrink: 0;
+            margin-left: 6px;
+        }
+        .active .task-actions { display: flex; }
+
+        .action-sub-btn {
+            background: rgba(120, 110, 90, 0.1);
+            border: 1px solid var(--border-glow);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 3px 6px;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+        .action-sub-btn:hover { background: var(--text-main); color: var(--bg-color-1); }
+
+        .delete-btn:hover { background: #ef4444 !important; color: #fff !important; }
+
+        .task-text { font-size: 0.95rem; font-weight: 600; color: var(--text-main); word-break: break-word; }
+        .completed .task-text { text-decoration: line-through; color: var(--text-muted); opacity: 0.6; }
+
+        .limit-warning { color: #ef4444; font-weight: 700; font-size: 0.85rem; margin-bottom: 8px; display: none; }
+
+        .analytics-container {
+            width: 100%;
+            max-width: 1200px;
+            padding: 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            align-items: center;
+            gap: 20px;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+        }
+
+        .weekly-summary-container {
+            width: 100%;
+            max-width: 1200px;
+            padding: 24px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .weekly-summary-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text-main);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+
+        .weekly-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .weekly-day-card {
+            background: var(--input-bg);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+            border: 1px solid var(--border-shadow);
+        }
+
+        .weekly-day-name {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .weekly-day-stat {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .weekly-progress-bar-wrapper {
+            width: 100%;
+            height: 10px;
+            background: var(--input-bg);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 5px;
+            border: 1px solid var(--border-shadow);
+        }
+
+        .weekly-progress-bar-fill {
+            height: 100%;
+            background: #a3e635;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .weekly-total-summary {
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-top: 5px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .stats-text {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text-main);
+            line-height: 1.5;
+        }
+
+        .chart-wrapper { display: flex; justify-content: center; align-items: center; }
+        circle { transition: stroke-dasharray 0.3s ease; }
+        #progressCircle { stroke: #a3e635; }
+        
+        @media (max-width: 900px) {
+            .header-container { flex-direction: column; }
+            .weather-panel, .title-area { width: 100%; max-width: 320px; box-sizing: border-box; }
+            .week-container { flex-direction: column; align-items: stretch; }
+            .day-card.active { transform: scale(1); }
+            .analytics-container { grid-template-columns: 1fr; }
+            .weeks-tabs { display: flex; flex-wrap: wrap; }
+            .weekly-stats-grid { grid-template-columns: repeat(1, 1fr); }
+            .main-title-wrapper { flex-direction: column; gap: 15px; align-items: stretch; }
+            .global-controls { justify-content: center; }
+        }
+    </style>
+</head>
+<body data-theme="light">
+
+<div class="main-title-wrapper">
+    <div class="title-with-icon">
+        <svg class="app-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+            <rect x="4" y="6" width="56" height="56" rx="16" fill="rgba(0, 0, 0, 0.2)" />
+            <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#fixedGlassGrad)" stroke="rgba(255, 255, 255, 0.9)" stroke-width="2.5" />
+            <defs>
+                <linearGradient id="fixedGlassGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#ffffff" />
+                    <stop offset="100%" stop-color="#cbd5e1" />
+                </linearGradient>
+                <linearGradient id="fixedCheckGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#d97706" />
+                    <stop offset="100%" stop-color="#65a30d" />
+                </linearGradient>
+            </defs>
+            <path d="M19 32 L27 40 L45 21" fill="none" stroke="url(#fixedCheckGrad)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <h1 class="main-title">Рабочий план</h1>
+    </div>
+    <div class="global-controls">
+        <button class="control-btn" onclick="exportData()" title="Скачать JSON бэкап">📥 Экспорт</button>
+        <button class="control-btn" onclick="triggerImport()" title="Загрузить JSON план">📤 Импорт</button>
+        <input type="file" id="importFile" style="display: none" accept=".json" onchange="importData(event)">
+        <button class="control-btn" onclick="toggleTheme()" id="themeToggleBtn">🌓 Тема</button>
+    </div>
+</div>
+
+<div class="header-container">
+    <div class="title-area glass-panel">
+        <div class="digital-clock" id="liveClock">00<span class="clock-colon" id="clockColon">:</span>00</div>
+    </div>
+    
+    <div class="weather-panel glass-panel">
+        <div class="weather-city-wrapper">
+            <div class="weather-city" id="weatherCityText" onclick="enableCityEdit()" title="Нажмите, чтобы изменить город">Мелитополь</div>
+            <input type="text" id="weatherCityInput" class="weather-city-input" style="display: none;" placeholder="Введите город..." onblur="saveCity(this)" onkeypress="handleCityKey(event, this)">
+        </div>
+        <div class="weather-info" id="weatherInfo">
+            <div class="weather-icon-wrapper" id="weatherIcon"></div>
+            <div class="weather-details">
+                <div class="weather-temp" id="weatherTemp">...</div>
+                <div class="weather-desc" id="weatherDesc">Загрузка...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mini-calendar glass-panel">
+        <div class="calendar-header" id="calMonthYear">Июль 2026</div>
+        <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+</div>
+
+<div class="navigation-panel">
+    <div class="months-tabs glass-panel" id="monthsTabs"></div>
+    <div class="weeks-tabs glass-panel" id="weeksTabs"></div>
+</div>
+
+<div class="week-container">
+    <!-- Понедельник -->
+    <div class="day-card glass-panel glass-panel-hover active" id="mon" onclick="setActiveDay('mon')">
+        <div class="day-card-top">
+            <div class="day-header">Понедельник</div>
+            <button class="clear-done-btn" onclick="clearDone('mon', event)" title="Удалить выполненные">Очистить ✓</button>
+        </div>
+        <div class="day-body">
+            <div class="limit-warning" id="warning-mon">Максимум 10 задач!</div>
+            <div class="input-group">
+                <input type="time" id="time-mon">
+                <input type="text" id="input-mon" placeholder="Новая задача..." maxlength="80">
+                <button class="add-btn" onclick="addTask('mon', event)">+</button>
+            </div>
+            <ul class="task-list" id="list-mon"></ul>
+        </div>
+    </div>
+    
+    <!-- Вторник -->
+    <div class="day-card glass-panel glass-panel-hover" id="tue" onclick="setActiveDay('tue')">
+        <div class="day-card-top">
+            <div class="day-header">Вторник</div>
+            <button class="clear-done-btn" onclick="clearDone('tue', event)" title="Удалить выполненные">Очистить ✓</button>
+        </div>
+        <div class="day-body">
+            <div class="limit-warning" id="warning-tue">Максимум 10 задач!</div>
+            <div class="input-group">
+                <input type="time" id="time-tue">
+                <input type="text" id="input-tue" placeholder="Новая задача..." maxlength="80">
+                <button class="add-btn" onclick="addTask('tue', event)">+</button>
+            </div>
+            <ul class="task-list" id="list-tue"></ul>
+        </div>
+    </div>
+
+    <!-- Среда -->
+    <div class="day-card glass-panel glass-panel-hover" id="wed" onclick="setActiveDay('wed')">
+        <div class="day-card-top">
+            <div class="day-header">Среда</div>
+            <button class="clear-done-btn" onclick="clearDone('wed', event)" title="Удалить выполненные">Очистить ✓</button>
+        </div>
+        <div class="day-body">
+            <div class="limit-warning" id="warning-wed">Максимум 10 задач!</div>
+            <div class="input-group">
+                <input type="time" id="time-wed">
+                <input type="text" id="input-wed" placeholder="Новая задача..." maxlength="80">
+                <button class="add-btn" onclick="addTask('wed', event)">+</button>
+            </div>
+            <ul class="task-list" id="list-wed"></ul>
+        </div>
+    </div>
+
+    <!-- Четверг -->
+    <div class="day-card glass-panel glass-panel-hover" id="thu" onclick="setActiveDay('thu')">
+        <div class="day-card-top">
+            <div class="day-header">Четверг</div>
+            <button class="clear-done-btn" onclick="clearDone('thu', event)" title="Удалить выполненные">Очистить ✓</button>
+        </div>
+        <div class="day-body">
+            <div class="limit-warning" id="warning-thu">Максимум 10 задач!</div>
+            <div class="input-group">
+                <input type="time" id="time-thu">
+                <input type="text" id="input-thu" placeholder="Новая задача..." maxlength="80">
+                <button class="add-btn" onclick="addTask('thu', event)">+</button>
+            </div>
+            <ul class="task-list" id="list-thu"></ul>
+        </div>
+    </div>
+
+    <!-- Пятница -->
+    <div class="day-card glass-panel glass-panel-hover" id="fri" onclick="setActiveDay('fri')">
+        <div class="day-card-top">
+            <div class="day-header">Пятница</div>
+            <button class="clear-done-btn" onclick="clearDone('fri', event)" title="Удалить выполненные">Очистить ✓</button>
+        </div>
+        <div class="day-body">
+            <div class="limit-warning" id="warning-fri">Максимум 10 задач!</div>
+            <div class="input-group">
+                <input type="time" id="time-fri">
+                <input type="text" id="input-fri" placeholder="Новая задача..." maxlength="80">
+                <button class="add-btn" onclick="addTask('fri', event)">+</button>
+            </div>
+            <ul class="task-list" id="list-fri"></ul>
+        </div>
+    </div>
+</div>
+
+<div class="analytics-container glass-panel">
+    <div class="stats-text">
+        <span id="selectedMonthName">Июль</span>, 
+        <span id="selectedWeekName">Неделя I</span>,<br>
+        <span id="selectedDayName">Понедельник</span>:<br>
+        <span id="statsSummary">Выполнено 0 из 0 (0%)</span>
+    </div>
+    <div class="chart-wrapper">
+        <svg width="160" height="160" viewBox="0 0 42 42">
+            <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="rgba(150,150,150,0.15)" stroke-width="6"></circle>
+            <circle id="progressCircle" cx="21" cy="21" r="15.915" fill="transparent" stroke-width="6" stroke-dasharray="0 100" stroke-dashoffset="25"></circle>
+        </svg>
+    </div>
+</div>
+
+<div class="weekly-summary-container glass-panel">
+    <div class="weekly-summary-title">📊 Итоги недели</div>
+    <div class="weekly-stats-grid">
+        <div class="weekly-day-card">
+            <div class="weekly-day-name">Понедельник</div>
+            <div class="weekly-day-stat" id="weekly-stat-mon">0 / 0</div>
+        </div>
+        <div class="weekly-day-card">
+            <div class="weekly-day-name">Вторник</div>
+            <div class="weekly-day-stat" id="weekly-stat-tue">0 / 0</div>
+        </div>
+        <div class="weekly-day-card">
+            <div class="weekly-day-name">Среда</div>
+            <div class="weekly-day-stat" id="weekly-stat-wed">0 / 0</div>
+        </div>
+        <div class="weekly-day-card">
+            <div class="weekly-day-name">Четверг</div>
+            <div class="weekly-day-stat" id="weekly-stat-thu">0 / 0</div>
+        </div>
+        <div class="weekly-day-card">
+            <div class="weekly-day-name">Пятница</div>
+            <div class="weekly-day-stat" id="weekly-stat-fri">0 / 0</div>
+        </div>
+    </div>
+    <div class="weekly-total-summary">
+        <span id="weeklyTotalSummaryText">Всего выполнено за неделю: 0 из 0 задач (0%)</span>
+        <div class="weekly-progress-bar-wrapper">
+            <div class="weekly-progress-bar-fill" id="weeklyProgressBarFill"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const months = [
+        'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 
+        'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+    ];
+    
+    const weeks = ['I', 'II', 'III', 'IV', 'V'];
+    const dayKeys = ['mon','tue','wed','thu','fri'];
+    const emptyWeek = () => ({ mon: [], tue: [], wed: [], thu: [], fri: [] });
+
+    let storeData = JSON.parse(localStorage.getItem('monthly_nested_work_plans')) || {};
+    let savedTheme = localStorage.getItem('planner_theme') || 'light';
+    let currentCity = localStorage.getItem('planner_weather_city') || 'Мелитополь';
+
+    months.forEach(m => { 
+        if (!storeData[m]) {
+            storeData[m] = {};
+            weeks.forEach(w => { storeData[m][w] = emptyWeek(); });
+        }
+    });
+
+    let currentMonth = months[new Date().getMonth()]; 
+    let currentWeek = 'I';
+    let currentDay = 'mon';
+    
+    const dayNamesRu = { mon: 'Понедельник', tue: 'Вторник', wed: 'Среда', thu: 'Четверг', fri: 'Пятница' };
+    const systemDayMap = { 1: 'mon', 2: 'tue', 3: 'wed', 4: 'thu', 5: 'fri' };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        setTheme(savedTheme);
+        renderMonthsTabs();
+        renderWeeksTabs();
+        renderAllDays();
+        buildMiniCalendar();
+        getWeather(currentCity); 
+        setActiveMonth(currentMonth);
+        setActiveWeek('I');
+        setActiveDay(systemDayMap[new Date().getDay()] || 'mon');
+        
+        dayKeys.forEach(day => {
+            document.getElementById(`input-${day}`).addEventListener('keypress', (e) => { if(e.key === 'Enter') addTask(day, e); });
+            document.getElementById(`time-${day}`).addEventListener('keypress', (e) => { if(e.key === 'Enter') addTask(day, e); });
+        });
+
+        setInterval(updateClock, 1000);
+        updateClock();
+    });
+
+    function toggleTheme() {
+        savedTheme = savedTheme === 'light' ? 'dark' : 'light';
+        setTheme(savedTheme);
+        localStorage.setItem('planner_theme', savedTheme);
+    }
+
+    function setTheme(theme) {
+        document.body.setAttribute('data-theme', theme);
+    }
+
+    function exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(storeData, null, 2));
+        const downloadAnchor = document.createElement('a');
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `work_plan_${currentMonth}_${currentWeek}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+    }
+
+    function triggerImport() {
+        document.getElementById('importFile').click();
+    }
+
+    function importData(event) {
+        const fileReader = new FileReader();
+        if (event.target.files[0]) {
+            fileReader.readAsText(event.target.files[0], "UTF-8");
+            fileReader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && typeof parsed === 'object') {
+                        storeData = parsed;
+                        saveAndRefresh();
+                        alert('План успешно импортирован!');
+                    } else {
+                        alert('Неверный формат файла.');
+                    }
+                } catch (err) {
+                    alert('Ошибка чтения JSON файла.');
+                }
+            };
+        }
+    }
+
+    function enableCityEdit() {
+        const cityText = document.getElementById('weatherCityText');
+        const cityInput = document.getElementById('weatherCityInput');
+        cityText.style.display = 'none';
+        cityInput.style.display = 'inline-block';
+        cityInput.value = currentCity;
+        cityInput.focus();
+        cityInput.select();
+    }
+
+    function saveCity(inputEl) {
+        const newCity = inputEl.value.trim();
+        const cityText = document.getElementById('weatherCityText');
+        const cityInput = document.getElementById('weatherCityInput');
+        
+        if (newCity) {
+            currentCity = newCity;
+            localStorage.setItem('planner_weather_city', currentCity);
+            cityText.innerText = currentCity;
+            getWeather(currentCity);
+        }
+        
+        cityInput.style.display = 'none';
+        cityText.style.display = 'block';
+    }
+
+    function handleCityKey(e, inputEl) {
+        if (e.key === 'Enter') {
+            inputEl.blur(); 
+        }
+    }
+
+    function getWeatherIconClass(code) {
+        const c = parseInt(code);
+        if ([113].includes(c)) return 'ico-sunny';
+        if ([116, 119, 122, 143, 248, 260].includes(c)) return 'ico-cloudy';
+        if ([176, 263, 266, 293, 296, 299, 302, 305, 308, 353, 356, 359, 386, 389].includes(c)) return 'ico-rainy';
+        return 'ico-snowy';
+    }
+
+    function getWeather(city = 'Мелитополь') {
+        const tempEl = document.getElementById('weatherTemp');
+        const descEl = document.getElementById('weatherDesc');
+        const iconContainer = document.getElementById('weatherIcon');
+        
+        document.getElementById('weatherCityText').innerText = city;
+        descEl.style.color = 'var(--text-main)';
+        descEl.innerText = 'Загрузка...';
+        tempEl.innerText = '...';
+
+        const encodedCity = encodeURIComponent(city.trim());
+
+        fetch(`https://wttr.in/${encodedCity}?format=j1`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Город не найден');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (!data.current_condition || !data.current_condition[0]) {
+                    throw new Error('Данные о погоде отсутствуют');
+                }
+                
+                const currentCondition = data.current_condition[0];
+                const temp = currentCondition.temp_C;
+                const desc = currentCondition.lang_ru && currentCondition.lang_ru[0] 
+                    ? currentCondition.lang_ru[0].value 
+                    : currentCondition.weatherDesc[0].value;
+                const weatherCode = currentCondition.weatherCode;
+                
+                tempEl.innerText = `${temp > 0 ? '+' : ''}${temp}°C`;
+                descEl.innerText = desc;
+                
+                const iconClass = getWeatherIconClass(weatherCode);
+                iconContainer.innerHTML = `<div class="${iconClass}"></div>`;
+            })
+            .catch(() => {
+                descEl.innerText = 'Город не найден';
+                descEl.style.color = '#ef4444';
+                tempEl.innerText = '--';
+                iconContainer.innerHTML = '<div class="ico-cloudy"></div>';
+            });
+    }
+
+    function updateClock() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = now.getSeconds();
+        
+        const clockEl = document.getElementById('liveClock');
+        if (clockEl) {
+            clockEl.innerHTML = `${hours}<span class="clock-colon" id="clockColon">:</span>${minutes}`;
+            const colonEl = document.getElementById('clockColon');
+            if (colonEl) colonEl.classList.toggle('blink', seconds % 2 === 0);
+        }
+    }
+
+    function buildMiniCalendar() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const monthIndex = now.getMonth();
+        const todayDate = now.getDate();
+
+        document.getElementById('calMonthYear').innerText = `${months[monthIndex]} ${year}`;
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '';
+
+        ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].forEach(name => {
+            const el = document.createElement('div');
+            el.className = 'calendar-day-name';
+            el.innerText = name;
+            grid.appendChild(el);
+        });
+
+        let firstDay = new Date(year, monthIndex, 1).getDay();
+        if (firstDay === 0) firstDay = 7; 
+        const totalDays = new Date(year, monthIndex + 1, 0).getDate();
+
+        for (let i = 1; i < firstDay; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'calendar-cell empty';
+            grid.appendChild(cell);
+        }
+
+        for (let day = 1; day <= totalDays; day++) {
+            const cell = document.createElement('div');
+            cell.className = 'calendar-cell';
+            if (day === todayDate) cell.classList.add('today');
+            cell.innerText = day;
+            grid.appendChild(cell);
+        }
+    }
+
+    function renderMonthsTabs() {
+        const tabsContainer = document.getElementById('monthsTabs');
+        tabsContainer.innerHTML = '';
+        months.forEach(month => {
+            const btn = document.createElement('button');
+            btn.className = `nav-btn month-btn ${month === currentMonth ? 'active' : ''}`;
+            btn.innerText = month;
+            btn.onclick = () => setActiveMonth(month);
+            tabsContainer.appendChild(btn);
+        });
+    }
+
+    function renderWeeksTabs() {
+        const tabsContainer = document.getElementById('weeksTabs');
+        tabsContainer.innerHTML = '';
+        weeks.forEach(week => {
+            const btn = document.createElement('button');
+            btn.className = `nav-btn week-btn ${week === currentWeek ? 'active' : ''}`;
+            btn.innerText = `Неделя ${week}`;
+            btn.onclick = () => setActiveWeek(week);
+            tabsContainer.appendChild(btn);
+        });
+    }
+
+    function setActiveMonth(monthName) {
+        currentMonth = monthName;
+        document.querySelectorAll('.month-btn').forEach(btn => btn.classList.toggle('active', btn.innerText === monthName));
+        document.getElementById('selectedMonthName').innerText = monthName;
+        resetWarnings();
+        renderAllDays();
+        updateStats();
+    }
+
+    function setActiveWeek(weekSign) {
+        currentWeek = weekSign;
+        document.querySelectorAll('.week-btn').forEach(btn => btn.classList.toggle('active', btn.innerText === `Неделя ${weekSign}`));
+        document.getElementById('selectedWeekName').innerText = `Неделя ${weekSign}`;
+        resetWarnings();
+        renderAllDays();
+        updateStats();
+    }
+
+    function setActiveDay(dayKey) {
+        currentDay = dayKey;
+        document.querySelectorAll('.day-card').forEach(card => card.classList.remove('active'));
+        document.getElementById(dayKey).classList.add('active');
+        document.getElementById('selectedDayName').innerText = dayNamesRu[dayKey];
+        updateStats();
+    }
+
+    function resetWarnings() {
+        dayKeys.forEach(d => document.getElementById(`warning-${d}`).style.display = 'none');
+    }
+
+    function addTask(dayKey, event) {
+        if(event) event.stopPropagation();
+        const input = document.getElementById(`input-${dayKey}`);
+        const timeInput = document.getElementById(`time-${dayKey}`);
+        const text = input.value.trim();
+        const time = timeInput.value;
+        
+        if (!text) return;
+        if (storeData[currentMonth][currentWeek][dayKey].length >= 10) { 
+            document.getElementById(`warning-${dayKey}`).style.display = 'block'; 
+            return; 
+        }
+        
+        storeData[currentMonth][currentWeek][dayKey].push({ id: Date.now(), text: text, time: time, completed: false });
+        storeData[currentMonth][currentWeek][dayKey].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+
+        input.value = '';
+        timeInput.value = ''; 
+        saveAndRefresh();
+    }
+
+    function toggleTask(dayKey, taskId, event) {
+        event.stopPropagation();
+        storeData[currentMonth][currentWeek][dayKey] = storeData[currentMonth][currentWeek][dayKey].map(t => 
+            t.id === taskId ? { ...t, completed: !t.completed } : t
+        );
+        saveAndRefresh();
+    }
+
+    function deleteTask(dayKey, taskId, event) {
+        event.stopPropagation();
+        storeData[currentMonth][currentWeek][dayKey] = storeData[currentMonth][currentWeek][dayKey].filter(t => t.id !== taskId);
+        saveAndRefresh();
+    }
+
+    function clearDone(dayKey, event) {
+        event.stopPropagation();
+        storeData[currentMonth][currentWeek][dayKey] = storeData[currentMonth][currentWeek][dayKey].filter(t => !t.completed);
+        saveAndRefresh();
+    }
+
+    function moveTaskToNextDay(fromDay, taskId, event) {
+        event.stopPropagation();
+        const dayOrder = ['mon', 'tue', 'wed', 'thu', 'fri'];
+        const currentIndex = dayOrder.indexOf(fromDay);
+        
+        if (currentIndex < dayOrder.length - 1) {
+            const nextDay = dayOrder[currentIndex + 1];
+            
+            if (storeData[currentMonth][currentWeek][nextDay].length >= 10) {
+                alert('На следующий день уже максимальное количество задач (10)!');
+                return;
+            }
+
+            const taskIndex = storeData[currentMonth][currentWeek][fromDay].findIndex(t => t.id === taskId);
+            if (taskIndex !== -1) {
+                const [taskToMove] = storeData[currentMonth][currentWeek][fromDay].splice(taskIndex, 1);
+                storeData[currentMonth][currentWeek][nextDay].push(taskToMove);
+                storeData[currentMonth][currentWeek][nextDay].sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
+                saveAndRefresh();
+            }
+        }
+    }
+
+    function saveAndRefresh() {
+        localStorage.setItem('monthly_nested_work_plans', JSON.stringify(storeData));
+        renderAllDays();
+        updateStats();
+    }
+
+    function renderAllDays() {
+        dayKeys.forEach(dayKey => {
+            const listEl = document.getElementById(`list-${dayKey}`);
+            listEl.innerHTML = '';
+            (storeData[currentMonth][currentWeek][dayKey] || []).forEach(task => {
+                const li = document.createElement('li');
+                li.className = `task-item ${task.completed ? 'completed' : ''}`;
+                const timeHtml = task.time ? `<span class="task-time-badge">⏰ ${task.time}</span>` : '';
+                
+                const showMoveBtn = dayKey !== 'fri';
+
+                li.innerHTML = `
+                    <div class="task-left">
+                        <input type="checkbox" ${task.completed ? 'checked' : ''} onclick="toggleTask('${dayKey}', ${task.id}, event)">
+                        <span class="task-text">${timeHtml}${task.text}</span>
+                    </div>
+                    <div class="task-actions">
+                        ${showMoveBtn ? `<button class="action-sub-btn" onclick="moveTaskToNextDay('${dayKey}', ${task.id}, event)" title="Перенести на след. день">➡️</button>` : ''}
+                        <button class="action-sub-btn delete-btn" onclick="deleteTask('${dayKey}', ${task.id}, event)" title="Удалить">✕</button>
+                    </div>
+                `;
+                listEl.appendChild(li);
+            });
+        });
+    }
+
+    function updateStats() {
+        const dayTasks = storeData[currentMonth][currentWeek][currentDay] || [];
+        const total = dayTasks.length;
+        const completed = dayTasks.filter(t => t.completed).length;
+        const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+        document.getElementById('statsSummary').innerText = `Выполнено ${completed} из ${total} (${percent}%)`;
+        document.getElementById('progressCircle').setAttribute('stroke-dasharray', `${percent} ${100 - percent}`);
+
+        let weekTotalTasks = 0;
+        let weekCompletedTasks = 0;
+
+        dayKeys.forEach(day => {
+            const tasks = storeData[currentMonth][currentWeek][day] || [];
+            const dayTotal = tasks.length;
+            const dayCompleted = tasks.filter(t => t.completed).length;
+
+            weekTotalTasks += dayTotal;
+            weekCompletedTasks += dayCompleted;
+
+            document.getElementById(`weekly-stat-${day}`).innerText = `${dayCompleted} / ${dayTotal}`;
+        });
+
+        const weekPercent = weekTotalTasks > 0 ? Math.round((weekCompletedTasks / weekTotalTasks) * 100) : 0;
+        document.getElementById('weeklyTotalSummaryText').innerText = `Всего выполнено за неделю: ${weekCompletedTasks} из ${weekTotalTasks} задач (${weekPercent}%)`;
+        document.getElementById('weeklyProgressBarFill').style.width = `${weekPercent}%`;
+    }
+</script>
+</body>
+</html>
